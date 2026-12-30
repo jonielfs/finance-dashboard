@@ -39,7 +39,7 @@ Sistema de controle financeiro pessoal com foco em visualização de gastos, met
 ```
 frontend/ → React (Vite)
 backend/  → Node.js + Express
-database/ → PostgreSQL (via Prisma)
+compose.yaml → PostgreSQL local (via Prisma)
 ```
 
 ---
@@ -84,47 +84,96 @@ frontend/
 
 ---
 
-## ⚙️ Variáveis de ambiente
-
-### Backend (`.env`)
-
-```
-DATABASE_URL=postgresql://...
-JWT_SECRET=your_secret
-REGISTER_KEY=your_register_key
-```
-
----
-
-### Frontend (`.env`)
-
-```
-VITE_API_URL=http://localhost:3001
-VITE_APP_VERSION=1.0.0
-```
-
----
-
 ## ▶️ Como rodar localmente
 
-### Backend
+Use o terminal Bash do WSL com NVM e Docker Compose. O Docker roda apenas o
+PostgreSQL; a API e o frontend rodam no WSL. Comece cada terminal na raiz do projeto.
 
+### Primeira execução — terminal 1
+
+O [arquivo de versão](.nvmrc) seleciona o Node 24 sem alterar o padrão global.
+Se ainda não tiver essa versão, execute `nvm install` na raiz antes de continuar.
+
+```bash
+nvm use
+node -v
+docker compose up -d --wait postgres
 ```
+
+O [Compose](compose.yaml) cria um banco local vazio com volume próprio.
+Os dados da máquina anterior e do Supabase não são importados.
+
+Crie as configurações locais **uma única vez**. Os comandos preservam arquivos
+existentes. Se já houver um `.env`, confira se a URL aponta para o banco local
+antes de aplicar as migrations. Não use estas credenciais em produção.
+
+```bash
+if [ ! -e backend/.env ]; then
+  cat > backend/.env <<EOF
+DATABASE_URL=postgresql://finance:finance_dev@127.0.0.1:5432/finance_dashboard
+JWT_SECRET=$(openssl rand -hex 32)
+REGISTER_KEY=finance_local
+PORT=3001
+NODE_ENV=development
+COOKIE_SECURE=false
+EOF
+fi
+
+if [ ! -e frontend/.env ]; then
+  cat > frontend/.env <<EOF
+VITE_API_URL=http://localhost:3001
+VITE_APP_VERSION=1.1.3
+EOF
+fi
+```
+
+Instale as dependências da API e aplique as migrations já versionadas:
+
+```bash
 cd backend
-npm install
-npx prisma migrate dev
-npm start
-```
-
----
-
-### Frontend
-
-```
-cd frontend
-npm install
+npm ci
+npx prisma generate
+npx prisma migrate deploy
 npm run dev
 ```
+
+Abra [a API](http://localhost:3001). A resposta esperada é “API rodando 🚀”.
+Deixe esse terminal aberto.
+
+### Primeira execução — terminal 2
+
+```bash
+nvm use
+cd frontend
+npm ci
+npm run dev
+```
+
+Abra [o dashboard](http://localhost:5173) ou a URL exibida pelo Vite.
+Cadastre um usuário local com a chave `finance_local` (ou o valor de
+`REGISTER_KEY` definido no backend) e faça login.
+
+### Nas próximas vezes
+
+**Terminal 1 — banco e API:**
+
+```bash
+nvm use
+docker compose up -d --wait postgres
+cd backend
+npm run dev
+```
+
+**Terminal 2 — frontend:**
+
+```bash
+nvm use
+cd frontend
+npm run dev
+```
+
+Para encerrar, pressione Ctrl+C nos dois terminais. Na raiz, execute
+`docker compose stop postgres` para parar o banco sem apagar os dados.
 
 ---
 
