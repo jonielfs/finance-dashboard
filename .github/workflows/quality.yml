@@ -45,5 +45,6 @@ jobs:
           done
       - run: bash backend/test/isolated.sh
       - run: bash backend/test/isolated.sh restrict
+      - run: bash backend/test/isolated.sh runtime
       - run: cd frontend && npx playwright install --with-deps chromium --only-shell
       - run: bash backend/test/isolated.sh e2e

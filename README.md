@@ -205,13 +205,34 @@ As capturas ficam em frontend/test-results. Consulte o [workflow](.github/workfl
 * Backend: Render
 * Banco: Supabase
 
-Use Node 24 atualizado nos dois hosts. Render, raiz backend: npm ci --include=dev
+Use Node 24.15.0 ou superior na linha 24 nos dois hosts (teste local: 24.22.2). Render, raiz backend: npm ci --include=dev
 e npm run build, depois npm start. O build precisa da CLI e do compilador.
 Configure DATABASE_URL, REGISTER_KEY e JWT_SECRET no runtime, preservando o
 segredo vigente. Conferir PORT, NODE_ENV, COOKIE_SECURE, CORS_ORIGINS, TLS,
 proxy de um salto e limite de conexões (até cinco por processo). Não anexar
 DDL ao deploy. Vercel, raiz frontend: npm ci --include=dev, npm run build,
 saída dist; definir VITE_API_URL e VITE_APP_VERSION no build.
+
+A [configuração versionada da Vercel](frontend/vercel.json) seleciona Vite e publica
+somente o build, não a pasta public. Conferir saída e versão efetiva do Node nos logs
+de preview antes de promover. Não apontar testes de escrita para produção.
+
+**Ensaio local de runtime:** após o build do backend, execute na raiz
+`bash backend/test/isolated.sh runtime` (Docker e OpenSSL). Ele cria um PostgreSQL
+descartável, testa certificado confiável e não confiável, concorrência, desligamento
+com requisições em curso e compara o schema. Não usa credenciais hospedadas.
+
+**Homologação:** usar banco separado, credenciais exclusivas e dados sintéticos.
+Testar o Supavisor compartilhado em modo transação (6543), com validação TLS
+completa e CA do projeto acessível ao processo. Conferir erros e reconexões sob
+concorrência, orçamento de até cinco conexões por processo incluindo réplicas
+sobrepostas, CORS com a origem exata, cookie HTTPS e fuso do processo.
+O teste local direto não substitui este ensaio.
+
+**Ordem de publicação:** antes de enviar à branch de produção, coordenar os
+deploys automáticos de ambos os hosts. Não trocar o comando de start enquanto
+o código antigo estiver ativo. Registrar versão, comandos e configurações de
+retorno; validar a API nova com UI anterior antes de liberar o frontend.
 
 Antes de promover: validar [persistência](backend/database/README.md), restauração,
 sessões e latência em homologação. Publicar API antes da UI. Em divergência,

@@ -31,6 +31,10 @@ if [[ -z ${1:-} ]]; then
   docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < prisma/migrations/20261230170000_align_purchase_start_month/migration.sql
   bash test/legacy.sh
 fi
+if [[ ${1:-} == runtime ]]; then
+  bash test/runtime.sh
+  exit 0
+fi
 if [[ ${1:-} == e2e ]]; then
   cd ../frontend
   node_modules/.bin/playwright test test/journey.spec.ts --workers=1
