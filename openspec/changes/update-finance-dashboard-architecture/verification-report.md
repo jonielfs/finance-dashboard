@@ -1,5 +1,21 @@
 # Retomada — update-finance-dashboard-architecture
 
+## Próxima ação — passo 7, frontend na Vercel
+
+**31/12/2026, 20:33 UTC — prevalece sobre os itens 2 e 3 abaixo.** Variáveis de Production confirmadas pelo responsável. A Vercel cancelou o build de main em 1387152 pelo Ignored Build Step e indicou Node 26.x sobrepondo 24.x. Não republicar 1387152 nem 9dda0fd para a UI. Opção A: frontend local restrito a ^24.15.0, lock alinhado a 2.0.0 sem mudar dependências. Em cópia temporária com Node 24.22.2 passaram npm ci --include=dev, build, lint, tipos de ferramentas e 5/5 testes em cada fuso (UTC e America/Sao_Paulo). Aguardar autorização para commit e push do frontend. Confirmar Quality, novo SHA em Production, Node 24 e referência de retorno (aparente fd077b4) antes do deploy manual autorizado. Manter automações pausadas. API permanece em 1387152.
+
+Este bloco e a implantação parcial abaixo prevalecem sobre as notas históricas. Mudança aberta, [26/30](tasks.md). Branch main, HEAD 1387152 na retomada; este relatório contém atualizações locais não commitadas. Usuário opera os painéis e solicita orientação passo a passo em português. Não fazer commit, push, deploy, mudanças em produção ou reativação de automações sem autorização explícita. Não solicitar segredos.
+
+1. Não repetir o deploy da API. Render Auto-Deploy Off; Supavisor transação 6543, connection_limit=1, TLS verify-full com CA em Secret File informados. Backup public já restaurado e conferido; não restaurar sobre produção.
+2. Vercel: domínio padrão, raiz frontend, Node 24.x, painel antes em Other, [vercel.json](../../../frontend/vercel.json) fixa Vite e dist. Ignored Build Step = Don't build anything (exit 0). Confirmar em Production que VITE_API_URL aponta para a API Render sem barra final e VITE_APP_VERSION é 2.0.0. Aguardando print de Deployments sem segredos. Procurar 1387152; se ausente, 9dda0fd tem frontend idêntico (reconferir git diff antes de optar). Identificar o deployment Current para rollback; não republicar a versão antiga por engano.
+3. Conferir destino Production e commit antes de orientar Redeploy manual sem usar o Ignored Build Step do projeto. Validar build, versão, login, refresh, dashboard, valores e logs antes de reativar automações. Pendentes 1.1, 5.2, 7.2 e 7.3; não equiparar produção a homologação. Rever evidências antes de arquivar.
+
+## Implantação parcial — 31/12/2026, 20:11 UTC
+
+O responsável publicou a API 2.0.0 no Render a partir de main, commit 1387152 ([Quality aprovado](https://github.com/jonielfs/finance-dashboard/actions/runs/53029952654)). Logs fornecidos: Node 24.22.2, npm ci --include=dev && npm run build, Prisma 7.10.1 e tsc, npm start, porta 10000, serviço Live. HEAD e GET / responderam 200; essas rotas não consultam o banco. Referência anterior no Render: fd077b4. Sem homologação separada. Interface anterior sem anormalidades percebidas pelo responsável. Logs 20:12:54–20:13:29 UTC: único 401 em GET /protected antes do login; login 200 (1629 ms), sessão 200 e depois 304, histórico 200 (94 ms), cartões, faturas, compras e meta 200 (4–14 ms), revalidações 304 e preflights 204. Nenhum 5xx na amostra. Evidência de leitura autenticada, não de escritas financeiras ou capacidade sob carga. UI nova ainda não publicada. 7.3 em andamento, sem conclusão das quatro pendências.
+
+## Histórico anterior à implantação
+
 > **26/30 — ensaio local concluído para 2.3, 2.4 e 5.3.** [Evidência](verification.md#ensaio-local-do-backup-public) e [decisões](persistence.md#decisão-após-ensaio-no-clone--23-e-24). Opção A verificada em clone: login com User.createdAt nulo retorna 500 em ambas as versões, sem preencher a data. Não promover. Restam 1.1, 5.2, 7.2 e 7.3. As notas abaixo são históricas.
 
 > **Atualização local após 07f22ee — 22/30.** Tarefas 8.1–8.4 concluídas. A sexta migration foi documentada; a UI agora valida respostas com exemplos compartilhados; os cenários avulsos passaram à integração HTTP com relógio fixo e dois titulares; o log de acesso classifica falhas sem serializar exceções. Builds, tipos das ferramentas, lint, formato, unidade (3 API e 5 UI em UTC e America/Sao_Paulo), integração PostgreSQL 17 descartável com CASCADE e NO ACTION e jornada Chromium passaram. Próximas: 1.1 e 2.1. Sem acesso a produção. O restante deste relatório é o registro histórico anterior.
