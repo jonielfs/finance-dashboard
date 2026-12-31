@@ -22,7 +22,7 @@ O build gera o cliente e o start abre o servidor; nenhum deles migra dados.
 Supabase pode usar PgBouncer no runtime. Não reutilize automaticamente a URL
 do pool para administração. Use papel de leitura e conexão apropriada para
 [inspecionar metadados](inspect.sql). Compare restrições, precisão e colunas com
-[o diagnóstico](../../openspec/changes/update-finance-dashboard-architecture/persistence.md).
+[o diagnóstico](../../openspec/changes/archive/2026-12-31-update-finance-dashboard-architecture/persistence.md).
 O relatório não verifica o conteúdo das linhas, sequências ou escritores.
 
 - Somente startMonth compatível: nenhuma escrita de migração.

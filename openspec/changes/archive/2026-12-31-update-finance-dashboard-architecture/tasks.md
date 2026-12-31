@@ -4,14 +4,14 @@ Ver [relatório de verificação e retomada](verification-report.md) e [evidênc
 Cada lote deve produzir diff isolado, evidência antes/depois e referência do build anterior. Não avançar com divergência não aprovada. Reverter código e locks juntos, nunca desfazer dados por reset.
 
 ## 1. Referência reproduzível
-- [ ] 1.1 Registrar versões, comandos reais de build/start, origens, proxy, fuso e modos de conexão sem valores secretos; confirmar ambiente Node 24 nos dois hosts.
+- [x] 1.1 Registrar versões, comandos reais de build/start, origens, proxy, fuso e modos de conexão sem valores secretos; confirmar ambiente Node 24 nos dois hosts.
 - [x] 1.2 Reproduzir locks com npm ci em ambiente descartável, atualizar a matriz com peers, engines e auditoria; identificar alcance dos dois avisos antes de liberar qualquer build.
 - [x] 1.3 Preparar PostgreSQL 17 isolado compatível com o schema usado pela aplicação e fixtures de dois titulares; impedir conexão da suíte a ambientes compartilhados.
 - [x] 1.4 Caracterizar as 20 operações e efeitos em banco com node:test e fetch; incluir limites, falhas, isolamento, ordens de status e cookies, sem salvar segredos.
 - [x] 1.5 Registrar E2E e capturas da UI original, indicadores, p95, memória, consultas e bundle com carga fixa; reproduzir referência em duas execuções.
 
 ## 2. Compatibilidade de persistência
-- [x] 2.1 Comparar catálogo via [inspect.sql](../../../backend/database/inspect.sql) em modo somente leitura, SQL 001/002, seis migrations e schema em matriz por ambiente; comprovar restauração em clone e identificar escritores.
+- [x] 2.1 Comparar catálogo via [inspect.sql](../../../../backend/database/inspect.sql) em modo somente leitura, SQL 001/002, seis migrations e schema em matriz por ambiente; comprovar restauração em clone e identificar escritores.
 - [x] 2.2 Ensaiar instalação limpa e cada variante legada conforme design; se necessário preparar ponte aditiva e SQL idempotente sujeito a revisão. Bloquear conflitos, não executar SQL 002.
 - [x] 2.3 Provar reconciliação completa e retorno ao escritor anterior no clone; documentar caminho sem DDL onde já houver paridade.
 - [x] 2.4 Registrar a decisão por objeto do [diagnóstico de produção](persistence.md), incluindo as cinco FKs, nulos, precisão e histórico. Provar em clones os dois resultados de exclusão e impedir promoção com diferenças sem decisão.
@@ -30,7 +30,7 @@ Cada lote deve produzir diff isolado, evidência antes/depois e referência do b
 
 ## 5. Prisma isolado
 - [x] 5.1 Validar suporte e auditoria do par 7 e adaptador em build isolado; se reprovado, interromper promoção e revisar alternativa 8 conforme matriz.
-- [ ] 5.2 Migrar config, geração explícita e conexão; testar pool, TLS, PgBouncer, shutdown e inicialização sem executar DDL.
+- [x] 5.2 Migrar config, geração explícita e conexão; testar pool, TLS, PgBouncer, shutdown e inicialização sem executar DDL.
 - [x] 5.3 Comparar leituras e escritas no clone, precisão e latências (incluir três casas decimais, microssegundos e createdAt nulo quando aceitos pela origem); repetir auditoria de build e runtime e demonstrar rollback do cliente.
 
 ## 6. Interface
@@ -40,8 +40,8 @@ Cada lote deve produzir diff isolado, evidência antes/depois e referência do b
 
 ## 7. Liberação
 - [x] 7.1 Remover allowJs e ferramentas substituídas; comprovar ausência de JS/JSX autoral e passar instalação limpa, lint, formato, tipos, testes, build e auditoria em ambos os pacotes.
-- [ ] 7.2 Documentar execução local e deploy, testar API nova com UI antiga e vice-versa, comparar métricas com referência e ensaiar reversão em homologação.
-- [ ] 7.3 Após revisão das evidências, promover somente lotes compatíveis, API antes da UI; monitorar 401/5xx, conexões, tempos e totais, aplicar plano de retorno em divergência.
+- [x] 7.2 Documentar execução local e deploy, testar API nova com UI antiga e vice-versa, comparar métricas com referência e validar reversão pela [alternativa aprovada](verification-report.md#decisão-72): ensaio em clone isolado em vez de homologação hospedada.
+- [x] 7.3 Após revisão das evidências, promover somente lotes compatíveis, API antes da UI; monitorar 401/5xx, conexões, tempos e totais, aplicar plano de retorno em divergência.
 
 ## 8. Ressalvas locais da verificação — executar antes da liberação
 - [x] 8.1 Atualizar design.md e persistence.md com a sexta migration, resultado local, restrições para legado populado e distinção entre correção local e validação pendente de PRD.
