@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmitOnError": true,
+    "types": [
+      "node"
+    ],
+    "skipLibCheck": true,
+    "declaration": true
+  },
+  "include": [
+    "src"
+  ]
+}

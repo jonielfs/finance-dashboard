@@ -48,15 +48,15 @@ compose.yaml → PostgreSQL local (via Prisma)
 
 ### Frontend
 
-* React
+* TypeScript strict, React 19
 * Vite
 * Recharts
 
 ### Backend
 
-* Node.js
+* TypeScript strict, Node.js 24 LTS (24.15+)
 * Express
-* Prisma ORM
+* Prisma ORM 7 com adaptador PostgreSQL
 
 ### Banco de dados
 
@@ -105,7 +105,7 @@ Os dados da máquina anterior e do Supabase não são importados.
 
 Crie as configurações locais **uma única vez**. Os comandos preservam arquivos
 existentes. Se já houver um `.env`, confira se a URL aponta para o banco local
-antes de aplicar as migrations. Não use estas credenciais em produção.
+antes de inicializar o banco. Não use estas credenciais em produção.
 
 ```bash
 if [ ! -e backend/.env ]; then
@@ -127,12 +127,14 @@ EOF
 fi
 ```
 
-Instale as dependências da API e aplique as migrations já versionadas:
+Instale as dependências da API. Para banco local vazio ou com as cinco
+migrations originais e sem compras, use a sequência abaixo. Para bases com
+dados ou alterações manuais, leia [o procedimento de compatibilidade](backend/database/README.md)
+antes de executar o deploy das migrations.
 
 ```bash
 cd backend
 npm ci
-npx prisma generate
 npx prisma migrate deploy
 npm run dev
 ```
@@ -177,11 +179,44 @@ Para encerrar, pressione Ctrl+C nos dois terminais. Na raiz, execute
 
 ---
 
+## Verificação
+
+Com Node 24 e npm ci nos dois pacotes, execute em cada pasta: npm run build,
+npm run typecheck, npm run lint, npm run format, npm test e npm audit.
+Para checar também testes e configurações, rode npm run check:tools em cada
+pasta após o build da API (a jornada importa o servidor compilado).
+O build da UI não depende do código da API.
+
+Na raiz, com Docker e a porta 43102 disponível:
+
+```bash
+npm --prefix backend run test:integration
+bash backend/test/isolated.sh restrict
+(cd frontend && npx playwright install chromium --only-shell)
+npm --prefix backend run test:e2e
+```
+
+As suítes geram credenciais sintéticas e um banco descartável por execução.
+As capturas ficam em frontend/test-results. Consulte o [workflow](.github/workflows/quality.yml).
+
 ## 🌐 Deploy
 
 * Frontend: Vercel
 * Backend: Render
 * Banco: Supabase
+
+Use Node 24 atualizado nos dois hosts. Render, raiz backend: npm ci --include=dev
+e npm run build, depois npm start. O build precisa da CLI e do compilador.
+Configure DATABASE_URL, REGISTER_KEY e JWT_SECRET no runtime, preservando o
+segredo vigente. Conferir PORT, NODE_ENV, COOKIE_SECURE, CORS_ORIGINS, TLS,
+proxy de um salto e limite de conexões (até cinco por processo). Não anexar
+DDL ao deploy. Vercel, raiz frontend: npm ci --include=dev, npm run build,
+saída dist; definir VITE_API_URL e VITE_APP_VERSION no build.
+
+Antes de promover: validar [persistência](backend/database/README.md), restauração,
+sessões e latência em homologação. Publicar API antes da UI. Em divergência,
+retornar UI e depois API aos artefatos e configurações anteriores; reconciliar
+escritas recentes sem restaurar por cima da base ativa.
 
 ---
 
@@ -215,7 +250,7 @@ Para encerrar, pressione Ctrl+C nos dois terminais. Na raiz, execute
 
 ## 📌 Versão
 
-Versão atual: **1.1.3**
+Versão atual: **2.0.0**
 
 ---
 

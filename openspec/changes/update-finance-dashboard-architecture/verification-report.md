@@ -1,0 +1,82 @@
+# Retomada — update-finance-dashboard-architecture
+
+**30/12/2026 · spec-driven · aberta, sem implantação ou arquivamento.**
+Último código verificado: `617c761` (2.0.0); referência anterior: `30ce62b` (1.1.3).
+A implementação passou nas verificações locais. **Não há evidência de equivalência com produção.**
+Comece pelas tarefas 8.1–8.4 de [tasks.md](tasks.md). Este relatório registra a última verificação; não é uma nova execução.
+
+## Resultado de /opsx:verify
+
+| Dimensão | Resultado na data da verificação |
+|---|---|
+| Completude | 18/26 tarefas concluídas. Oito pendências críticas para encerrar a mudança, não oito falhas de código. |
+| Correção | Implementação localizada para 10/10 requisitos; 27 cenários examinados, cobertura automatizada parcial. |
+| Coerência | Arquitetura atendida com quatro ressalvas detalhadas abaixo. |
+| Validação | OpenSpec estrito válido; nenhuma falha nos testes executados. Isso não valida os ambientes hospedados. |
+
+Após registrar as quatro ressalvas como tarefas abertas, o acompanhamento passa a **18/30, com 12 pendentes**. Nenhuma tarefa concluída foi desmarcada. A validação de precisão e nulos permanece em 2.4 e 5.3, sem tarefa duplicada.
+
+## Implementação e decisões
+
+- Dois pacotes independentes, Node 24 LTS, TypeScript 6.0.3 strict, sem JS/JSX autoral. Express 5.3 em ESM/NodeNext, montagem do app separada do servidor, erros por operação e logs JSON. Mantidos os 20 contratos HTTP, bcrypt, JWT, precedência do cookie sobre Authorization e limites de acesso como referência de compatibilidade.
+- Prisma CLI, cliente e adaptador PostgreSQL 7.10.1 alinhados; geração explícita antes do build, pool de até cinco conexões por processo. Sem DDL no start. Não atualizar a CLI isoladamente para 8. Ver [matriz e overrides transitivos](dependencies.md) e [configuração](../../../backend/prisma.config.ts).
+- React/DOM 19.3.1, Vite e Recharts 3.11.3; estado local, carregamento do gráfico sob demanda, indicadores puros e contador de requisições. Sem novo roteador ou store. Preservar diferenças entre média por fatura, série mensal e média móvel da UI. Não corrigir regras financeiras incidentalmente.
+- Referências: [proposta](proposal.md), [design](design.md), [sessão](specs/session-access/spec.md), [compras e faturas](specs/card-ledger/spec.md), [resumo](specs/financial-overview/spec.md), [navegação](specs/dashboard-navigation/spec.md).
+
+### Correção já aplicada ao banco local
+
+GET /purchases falhava porque o banco das cinco migrations originais possuía apenas purchaseDate, enquanto a API ordena por startMonth. A [sexta migration](../../../backend/prisma/migrations/20261230170000_align_purchase_start_month/migration.sql) foi aplicada **somente no Compose local** após confirmar zero compras. Status atualizado, diff sem diferenças e consulta Prisma bem-sucedida. O DDL informado de produção já exibe startMonth, mas não confirma o histórico.
+
+A migration renomeia a coluna antiga somente em tabela vazia. Com apenas startMonth obrigatório do tipo timestamp sem fuso, não modifica a estrutura, mas adquire bloqueio exclusivo. Recusa legado populado, ambas as colunas, nenhuma ou tipo/nulabilidade incompatíveis. Não valida precisão nem outras tabelas. Não reaplicar para testar em produção. Não editar migrations publicadas.
+
+## Evidências de testes
+
+Última verificação em cópia limpa do commit, sem usar o volume local ou o banco remoto:
+
+| Verificação | Resultado |
+|---|---|
+| Instalação, build, tipos de aplicação e ferramentas, lint, formato | Passaram nos dois pacotes. Auditorias npm completa e sem dev: zero alertas na execução. |
+| [Unidade API](../../../backend/test/unit.test.ts) e [UI](../../../frontend/test/unit.test.tsx) | 2 e 4 testes respectivamente, aprovados em UTC e America/Sao_Paulo. Incluem centavos, virada anual, status, média móvel, concorrência e espera de 30 s. |
+| [Integração HTTP](../../../backend/test/http.test.ts) e [legado](../../../backend/test/legacy.sh) | PostgreSQL 17 descartável: seis migrations, diff limpo, dois titulares, limites, cookies e operações financeiras. CASCADE: 200 e parcelas removidas; NO ACTION: 500, compra e três parcelas preservadas. |
+| [Jornada Chromium](../../../frontend/test/journey.spec.ts) | Passou: cadastro, senha incorreta, login, cartão, compra, edição de fatura, filtros, cancelamento, meta, gráfico, saída e nova sessão. |
+| Verificações avulsas, ainda não permanentes | Passaram resumo no dia 10, comparação com meta, histórico e sugestão com parcela paga usando relógio fixo e persistência simulada; JWT expirado retornou 401 textual em seis rotas locais. |
+
+Na implementação anterior também passaram as combinações API antiga/UI nova e API nova/UI antiga. Ver [evidências e metodologia](verification.md). O ensaio local não substitui homologação nem comprova execução remota do [CI](../../../.github/workflows/quality.yml).
+
+## Ressalvas de prioridade alta — correções locais
+
+| ID | Arquivos e problema | Critério de aceitação |
+|---|---|---|
+| 8.1 | [design.md](design.md) e [persistence.md](persistence.md) descrevem as cinco migrations sem incorporar a sexta. | Distinguir diagnóstico histórico, solução em base vazia e bloqueios para legado; alinhar ao [procedimento atual](../../../backend/database/README.md) sem declarar PRD validada. |
+| 8.2 | [api.ts](../../../frontend/src/services/api.ts) devolve JSON de sucesso sem verificar os [DTOs](../../../frontend/src/contracts.ts). | Validar respostas consumidas antes de atualizar o estado. Compartilhar exemplos sanitizados entre as duas suítes; cobrir payload válido, inválido, meta nula, erros não JSON e 401, sem alterar o contrato HTTP. |
+| 8.3 | [Testes HTTP](../../../backend/test/http.test.ts), [unitários](../../../backend/test/unit.test.ts), [jornada](../../../frontend/test/journey.spec.ts) e [resumo](../../../backend/src/controllers/dashboardController.ts). | Versionar os testes avulsos: faturas 100+200 no dia 10 → total 300, diária 30, média 150; sem meta, comparação nula; meta 250 → diferença 50 e 13 pontos de 250. Cobrir JWT expirado, ordenação e remoção com múltiplos registros, preservando os demais e o isolamento por titular. |
+| 8.4 | [http.ts](../../../backend/src/http.ts) registra status, mas não classifica a causa interna. | Associar falhas ao mesmo ID de requisição e usar códigos seguros conhecidos ou classificação genérica. Testar falha Prisma e desconhecida sem revelar SQL, mensagens brutas, URL, credenciais, tokens ou dados financeiros nos logs; manter respostas públicas. |
+
+## Pendências críticas — critérios para encerrar
+
+| Tarefa | Evidência ainda necessária |
+|---|---|
+| 1.1 | Confirmar Node 24, comandos reais de build/start, origens, proxy, fuso e modo de conexão no Render/Vercel. Comparar com [README](../../../README.md) e [configuração da API](../../../backend/src/config.ts), sem copiar segredos. |
+| 2.1 | Inventário por ambiente comparado com as seis migrations, SQL 001/002 e modelo. Identificar escritores e demonstrar restauração de backup em clone isolado. |
+| 2.3 | Reconciliar por titular/mês IDs, contagens, totais exatos, parcelas, datas, status, órfãos e sequências; comprovar retorno ao escritor anterior sem perda. |
+| 2.4 | Registrar decisão por objeto em [persistence.md](persistence.md), inclusive cinco FKs, nulos, precisão e histórico. Confirmar comportamento de exclusão em clone e bloquear divergência não aprovada. |
+| 5.2 | Configuração e geração implementadas; provar [pool](../../../backend/src/prisma.ts), TLS com CA válida, PgBouncer, limites por réplica, inicialização sem DDL e [encerramento](../../../backend/src/server.ts) no ambiente equivalente. |
+| 5.3 | Comparar clientes 6/7 em clone: leituras, escritas, rejeições, precisão e latência. Incluir três casas decimais, microssegundos e createdAt nulo quando aceitos pela origem. Repetir auditorias e demonstrar rollback. |
+| 7.2 | Runbook e testes cruzados locais existem. Ensaiar reversão em homologação, medir memória, latência e carregamento a frio com volume realista. |
+| 7.3 | Somente após revisão das evidências e autorização de implantação: promover API antes da UI; monitorar 401/5xx, pool, tempos e valores. Registrar resultado ou reversão. |
+
+## Supabase — procedimento pendente, somente leitura
+
+1. Confirmar projeto, ambiente e papel autorizado com visibilidade do catálogo. Usar SQL Editor do projeto correto ou conexão administrativa de leitura apropriada, sem presumir que a URL de runtime via pool serve para isso. Não registrar credenciais.
+2. Executar integralmente [inspect.sql](../../../backend/database/inspect.sql), de BEGIN READ ONLY a COMMIT. Capturar **todos** os resultados; se o editor mostrar só o último, usar cliente que preserve todos os conjuntos. Não executar o DDL fornecido, SQL 001/002, reset, db push ou migrate deploy em PRD.
+3. Registrar data, versão, TimeZone, presença de _prisma_migrations, colunas/defaults, restrições e validação, índices, triggers e políticas. Confrontar com [schema.prisma](../../../backend/prisma/schema.prisma), [migrations](../../../backend/prisma/migrations/) e [estado das colunas](../../../backend/database/purchase-state.sql). Ausência de visibilidade não comprova ausência do objeto.
+4. Conferir Purchase.startMonth, nulabilidade de User.createdAt, numeric(10,2) de Invoice/Purchase/Goal, Float de Installment, precisão dos cinco timestamps e ações ON UPDATE/DELETE das cinco FKs. A API exclui apenas o pai em [purchaseController.ts](../../../backend/src/controllers/purchaseController.ts); não ativar cascata por inferência.
+5. O script não valida linhas, checksums, privilégios efetivos ou posição das sequências. Complementar o inventário autorizado e ensaiar dados limítrofes e mutações **somente em clone isolado**. Se o histórico estiver ausente ou incompleto, avaliar baseline separadamente. Não marcar migrations como aplicadas sem prova. Registrar apenas evidências sanitizadas e classificar diferenças como equivalentes, toleradas com teste ou impeditivas.
+
+## Ordem de retomada e cuidados
+
+1. Conferir HEAD, git status e `openspec instructions apply --change update-finance-dashboard-architecture --json`. Resolver 8.1–8.4 em lotes separados; não repetir a correção local já aplicada.
+2. Repetir a [verificação local](../../../README.md#verificação) e o [CI](../../../.github/workflows/quality.yml) em ambiente isolado. Build da API antes de checar os testes da UI. Executar integração normal, variante restrict e E2E.
+3. Confirmar 1.1 e 2.1; concluir 2.4, 2.3 e 5.2–5.3 antes de homologar. Não estreitar tipos, inventar datas, alterar status ou regras de cálculo. Não copiar dados pessoais para CI.
+4. Em 7.2, comparar com a [referência local](verification.md): entrada JS menor, mas painel completo maior e RSS observado superior. Validar sessões por HTTPS e proxy preservando JWT_SECRET. Guardar builds, locks e configuração anteriores.
+5. Repetir `/opsx:verify update-finance-dashboard-architecture` antes da promoção. Se autorizada, executar 7.3. Em divergência financeira, falha de sessão ou regressão, interromper e voltar UI e API compatíveis, reconciliando escritas recentes sem sobrescrever a base ativa. Revalidar pendências antes de considerar arquivamento.

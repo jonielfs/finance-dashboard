@@ -1,0 +1,49 @@
+name: Quality
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: '*end/package-lock.json'
+      - name: Build and verify both packages
+        run: |
+          for package in backend frontend; do
+            (
+              cd "$package"
+              npm ci
+              npm run build
+              npm run typecheck
+              npm run check:tools
+              npm run lint
+              npm run format
+              TZ=UTC npm test
+              TZ=America/Sao_Paulo npm test
+              npm audit --audit-level=high
+              npm audit --omit=dev --audit-level=high
+            )
+          done
+      - name: Verify strict null checks
+        run: |
+          for package in backend frontend; do
+            (
+              cd "$package"
+              echo 'export const invalid: number = null;' > src/strict-probe.ts
+              if node_modules/.bin/tsc --noEmit > "$RUNNER_TEMP/probe.log"; then
+                exit 1
+              fi
+              grep 'strict-probe.ts.*TS2322' "$RUNNER_TEMP/probe.log"
+              unlink src/strict-probe.ts
+            )
+          done
+      - run: bash backend/test/isolated.sh
+      - run: bash backend/test/isolated.sh restrict
+      - run: cd frontend && npx playwright install --with-deps chromium --only-shell
+      - run: bash backend/test/isolated.sh e2e
