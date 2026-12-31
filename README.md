@@ -210,7 +210,10 @@ e npm run build, depois npm start. O build precisa da CLI e do compilador.
 Configure DATABASE_URL, REGISTER_KEY e JWT_SECRET no runtime, preservando o
 segredo vigente. Conferir PORT, NODE_ENV, COOKIE_SECURE, CORS_ORIGINS, TLS,
 proxy de um salto e limite de conexões (até cinco por processo). Não anexar
-DDL ao deploy. Vercel, raiz frontend: npm ci --include=dev, npm run build,
+DDL ao deploy. A API lê `connection_limit` na DATABASE_URL e aplica ao pool
+do adaptador (1 a 5 por processo; padrão 5). Para manter uma conexão por
+processo no Render, preservar `connection_limit=1`. O limite não configura TLS.
+Vercel, raiz frontend: npm ci --include=dev, npm run build,
 saída dist; definir VITE_API_URL e VITE_APP_VERSION no build.
 
 A [configuração versionada da Vercel](frontend/vercel.json) seleciona Vite e publica
