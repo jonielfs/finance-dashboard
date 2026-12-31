@@ -1,0 +1,5 @@
+{
+  "/cards": [{ "id": 1, "name": "Test", "userId": 1 }],
+  "/protected": { "message": "Acesso permitido", "userId": 1 },
+  "/goal": null
+}

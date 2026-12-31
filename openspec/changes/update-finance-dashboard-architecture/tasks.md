@@ -11,10 +11,10 @@ Cada lote deve produzir diff isolado, evidência antes/depois e referência do b
 - [x] 1.5 Registrar E2E e capturas da UI original, indicadores, p95, memória, consultas e bundle com carga fixa; reproduzir referência em duas execuções.
 
 ## 2. Compatibilidade de persistência
-- [ ] 2.1 Comparar catálogo via [inspect.sql](../../../backend/database/inspect.sql) em modo somente leitura, SQL 001/002, seis migrations e schema em matriz por ambiente; comprovar restauração em clone e identificar escritores.
+- [x] 2.1 Comparar catálogo via [inspect.sql](../../../backend/database/inspect.sql) em modo somente leitura, SQL 001/002, seis migrations e schema em matriz por ambiente; comprovar restauração em clone e identificar escritores.
 - [x] 2.2 Ensaiar instalação limpa e cada variante legada conforme design; se necessário preparar ponte aditiva e SQL idempotente sujeito a revisão. Bloquear conflitos, não executar SQL 002.
-- [ ] 2.3 Provar reconciliação completa e retorno ao escritor anterior no clone; documentar caminho sem DDL onde já houver paridade.
-- [ ] 2.4 Registrar a decisão por objeto do [diagnóstico de produção](persistence.md), incluindo as cinco FKs, nulos, precisão e histórico. Provar em clones os dois resultados de exclusão e impedir promoção com diferenças sem decisão.
+- [x] 2.3 Provar reconciliação completa e retorno ao escritor anterior no clone; documentar caminho sem DDL onde já houver paridade.
+- [x] 2.4 Registrar a decisão por objeto do [diagnóstico de produção](persistence.md), incluindo as cinco FKs, nulos, precisão e histórico. Provar em clones os dois resultados de exclusão e impedir promoção com diferenças sem decisão.
 - [x] 2.5 Validar provisionamento limpo até startMonth e comparar catálogo final com o alvo aprovado; comprovar que a via de produção não repete 001/002 nem depende de purchaseDate ausente.
 
 ## 3. Linha de base TypeScript
@@ -31,7 +31,7 @@ Cada lote deve produzir diff isolado, evidência antes/depois e referência do b
 ## 5. Prisma isolado
 - [x] 5.1 Validar suporte e auditoria do par 7 e adaptador em build isolado; se reprovado, interromper promoção e revisar alternativa 8 conforme matriz.
 - [ ] 5.2 Migrar config, geração explícita e conexão; testar pool, TLS, PgBouncer, shutdown e inicialização sem executar DDL.
-- [ ] 5.3 Comparar leituras e escritas no clone, precisão e latências (incluir três casas decimais, microssegundos e createdAt nulo quando aceitos pela origem); repetir auditoria de build e runtime e demonstrar rollback do cliente.
+- [x] 5.3 Comparar leituras e escritas no clone, precisão e latências (incluir três casas decimais, microssegundos e createdAt nulo quando aceitos pela origem); repetir auditoria de build e runtime e demonstrar rollback do cliente.
 
 ## 6. Interface
 - [x] 6.1 Tipar apiFetch, eventos e DTOs contra os mesmos exemplos da API; testar concorrência, falha sem JSON, sessão expirada e login inválido.
@@ -44,7 +44,7 @@ Cada lote deve produzir diff isolado, evidência antes/depois e referência do b
 - [ ] 7.3 Após revisão das evidências, promover somente lotes compatíveis, API antes da UI; monitorar 401/5xx, conexões, tempos e totais, aplicar plano de retorno em divergência.
 
 ## 8. Ressalvas locais da verificação — executar antes da liberação
-- [ ] 8.1 Atualizar design.md e persistence.md com a sexta migration, resultado local, restrições para legado populado e distinção entre correção local e validação pendente de PRD.
-- [ ] 8.2 Validar em runtime os DTOs de sucesso consumidos por apiFetch; compartilhar exemplos sanitizados entre suítes e provar tratamento de respostas inválidas sem regressão de meta nula, não JSON ou 401.
-- [ ] 8.3 Tornar permanentes os cenários avulsos de resumo no dia 10, meta e histórico, sugestão com parcela paga e JWT expirado; testar ordenação e exclusão seletiva com múltiplos registros e titulares conforme o [relatório](verification-report.md).
-- [ ] 8.4 Classificar erros internos por código seguro e ID da requisição; testar falhas Prisma e desconhecidas sem vazar dados nos logs nem modificar respostas públicas.
+- [x] 8.1 Atualizar design.md e persistence.md com a sexta migration, resultado local, restrições para legado populado e distinção entre correção local e validação pendente de PRD.
+- [x] 8.2 Validar em runtime os DTOs de sucesso consumidos por apiFetch; compartilhar exemplos sanitizados entre suítes e provar tratamento de respostas inválidas sem regressão de meta nula, não JSON ou 401.
+- [x] 8.3 Tornar permanentes os cenários avulsos de resumo no dia 10, meta e histórico, sugestão com parcela paga e JWT expirado; testar ordenação e exclusão seletiva com múltiplos registros e titulares conforme o [relatório](verification-report.md).
+- [x] 8.4 Classificar erros internos por código seguro e ID da requisição; testar falhas Prisma e desconhecidas sem vazar dados nos logs nem modificar respostas públicas.

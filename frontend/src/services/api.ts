@@ -1,3 +1,4 @@
+import { validateResponse } from "./responses";
 import type { Reads } from "../contracts";
 type Write = { method: "POST" | "DELETE" | "PUT" } & RequestInit;
 const API_URL = import.meta.env.VITE_API_URL;
@@ -66,6 +67,8 @@ export async function apiFetch(
       throw new Error(error || `Erro ${res.status}`);
     }
 
+    if (!options.method || endpoint === "/auth/login")
+      validateResponse(endpoint, data);
     return data;
   } finally {
     activeRequests = Math.max(activeRequests - 1, 0);

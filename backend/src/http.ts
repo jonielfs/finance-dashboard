@@ -1,3 +1,4 @@
+import { Prisma } from "./generated/prisma/client.js";
 import type { RequestHandler, ErrorRequestHandler } from "express";
 declare module "express-serve-static-core" {
   interface Request {
@@ -24,6 +25,13 @@ export function operation(message: string, handler: Handler): Handler {
   };
 }
 export const errors: ErrorRequestHandler = (err: unknown, _req, res, next) => {
+  const cause = err instanceof OperationError ? err.cause : err;
+  res.locals.failure =
+    cause instanceof Prisma.PrismaClientKnownRequestError
+      ? ["P2002", "P2003", "P2025", "P2024"].includes(cause.code)
+        ? cause.code
+        : "PRISMA"
+      : "UNKNOWN";
   if (res.headersSent) return next(err);
   if (err instanceof OperationError) {
     const detail =
@@ -50,6 +58,7 @@ export const accessLog: RequestHandler = (req, res, next) => {
         method: req.method,
         route,
         status: res.statusCode,
+        failure: res.locals.failure,
         durationMs: Math.round(performance.now() - start),
       }),
     );

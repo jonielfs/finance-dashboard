@@ -4,6 +4,17 @@ import prisma from "../prisma.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
+async function findAuthUser(email: unknown) {
+  const user = await prisma.user.findUnique({
+    where: { email: textField(email) },
+  });
+  // Prisma 6 rejected this legacy row before either authentication flow.
+  if (user?.createdAt === null) {
+    throw new Error("Data de cadastro ausente");
+  }
+  return user;
+}
+
 export const register = operation("Erro ao criar usuário", async (req, res) => {
   const { email, password, registerKey } = req.body;
 
@@ -18,9 +29,7 @@ export const register = operation("Erro ao criar usuário", async (req, res) => 
   }
 
   // Verifica se já existe
-  const userExists = await prisma.user.findUnique({
-    where: { email: textField(email) },
-  });
+  const userExists = await findAuthUser(email);
 
   if (userExists) {
     return res.status(400).json({ error: "Não foi possível criar usuário" });
@@ -46,9 +55,7 @@ export const register = operation("Erro ao criar usuário", async (req, res) => 
 export const login = operation("Erro no login", async (req, res) => {
   const { email, password } = req.body;
 
-  const user = await prisma.user.findUnique({
-    where: { email: textField(email) },
-  });
+  const user = await findAuthUser(email);
 
   if (!user) {
     return res.status(401).json({ error: "Credenciais inválidas" });

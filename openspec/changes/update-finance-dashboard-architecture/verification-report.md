@@ -1,5 +1,19 @@
 # Retomada — update-finance-dashboard-architecture
 
+> **26/30 — ensaio local concluído para 2.3, 2.4 e 5.3.** [Evidência](verification.md#ensaio-local-do-backup-public) e [decisões](persistence.md#decisão-após-ensaio-no-clone--23-e-24). Opção A verificada em clone: login com User.createdAt nulo retorna 500 em ambas as versões, sem preencher a data. Não promover. Restam 1.1, 5.2, 7.2 e 7.3. As notas abaixo são históricas.
+
+> **Atualização local após 07f22ee — 22/30.** Tarefas 8.1–8.4 concluídas. A sexta migration foi documentada; a UI agora valida respostas com exemplos compartilhados; os cenários avulsos passaram à integração HTTP com relógio fixo e dois titulares; o log de acesso classifica falhas sem serializar exceções. Builds, tipos das ferramentas, lint, formato, unidade (3 API e 5 UI em UTC e America/Sao_Paulo), integração PostgreSQL 17 descartável com CASCADE e NO ACTION e jornada Chromium passaram. Próximas: 1.1 e 2.1. Sem acesso a produção. O restante deste relatório é o registro histórico anterior.
+
+## Inventário atualizado — 25/30; 1.1 aberta
+
+- Render: Node 24.14.1 (padrão), raiz `backend`, build `npm install && npx prisma generate`. Falta compilar TypeScript para a versão 2.0.0. Alvo do [runbook](../../../README.md): `npm ci --include=dev && npm run build`, depois `npm start`. Start atual informado: `npx prisma generate && node src/app.js` (entrada legada ausente na nova versão). O novo start executa `node dist/server.js`; coordenar a troca de build e start com a versão publicada. Deploy automático observado ao enviar à master; tratar push como implantação. Nenhuma configuração alterada.
+- A URL de runtime informada segue o padrão [Supavisor compartilhado em modo transação](https://supabase.com/docs/guides/database/connecting-to-postgres) (pooler.supabase.com:6543), não o modo sessão usado no backup. Em 5.2, testar o modo transação real, TLS e limites; não inferir PgBouncer dedicado. O código confia em um salto de proxy; confirmar topologia, TZ do processo e correspondência das origens CORS com a UI publicada.
+- Vercel: Node 24.x, raiz frontend, preset Other, overrides desligados segundo as capturas. Não há script vercel-build nem vercel.json versionado. O build esperado é npm run build, saída dist. O [padrão de Other](https://vercel.com/docs/deployments/configure-a-build) pode servir public (somente SVGs). Conferir o último deploy bem-sucedido, comando e diretório efetivos antes de ajustar. Confirmar destino de VITE_API_URL sem coletar URLs ou credenciais. Coordenar os gatilhos dos dois hosts para não promover simultaneamente.
+- Supabase Free: [catálogo recebido e decisões por objeto](persistence.md). PostgreSQL 17.6 UTC, cinco FKs compatíveis. Pendências: histórico não localizado, precisão temporal, User.createdAt anulável, papel efetivo sob RLS e sequências.
+- Backup lógico do schema public via [script](../../../backend/database/backup-public.sh): responsável confirmou exportação, SHA-256 OK e restauração em PostgreSQL 17 isolado. User 1, CreditCard 3, Purchase 11, Installment 66, Invoice 40, Goal 1. Não comprova papéis, permissões ou igualdade com a origem. Origem e clone: contagens iguais nas seis tabelas. Origem sem datas nulas ou submilissegundo. Único escritor informado: backend Render. Ver [matriz](persistence.md). Reconciliação e reversão no clone concluídas em 2.3. Promoção continua bloqueada.
+
+## Verificação anterior
+
 **30/12/2026 · spec-driven · aberta, sem implantação ou arquivamento.**
 Último código verificado: `617c761` (2.0.0); referência anterior: `30ce62b` (1.1.3).
 A implementação passou nas verificações locais. **Não há evidência de equivalência com produção.**

@@ -93,3 +93,57 @@ it("delays the slow-server notice and removes the request listener on unmount", 
     pending.resolve(new Response("", { status: 401 }));
   });
 });
+
+import examples from "../../fixtures/responses.json";
+it("checks consumed successes without masking HTTP errors", async () => {
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  for (const endpoint of ["/cards", "/protected", "/goal"] as const) {
+    request.mockResolvedValueOnce(Response.json(examples[endpoint]));
+    await expect(apiFetch(endpoint)).resolves.toEqual(examples[endpoint]);
+  }
+  for (const [endpoint, payload] of [
+    ["/cards", [{ ...examples["/cards"][0], id: "1" }]],
+    ["/goal", { value: "100" }],
+    ["/protected", { message: "ok" }],
+    [
+      "/invoices",
+      [
+        {
+          id: 1,
+          cardId: 1,
+          totalAmount: 10,
+          referenceDate: new Date().toISOString(),
+          status: "BAD",
+        },
+      ],
+    ],
+    [
+      "/purchases",
+      [
+        {
+          id: 1,
+          cardId: 1,
+          totalAmount: 10,
+          description: "A",
+          startMonth: new Date().toISOString(),
+          installments: 1,
+          installmentsList: [null],
+        },
+      ],
+    ],
+    ["/dashboard/history", { months: [] }],
+  ] as const) {
+    request.mockResolvedValueOnce(Response.json(payload));
+    await expect(apiFetch(endpoint)).rejects.toThrow("Resposta inválida");
+  }
+  request
+    .mockResolvedValueOnce(Response.json({ message: "ok" }))
+    .mockResolvedValueOnce(new Response("bad"))
+    .mockResolvedValueOnce(new Response("bad", { status: 502 }));
+  await expect(apiFetch("/auth/login", { method: "POST" })).rejects.toThrow(
+    "Resposta inválida",
+  );
+  await expect(apiFetch("/goal")).rejects.toThrow("Resposta inválida");
+  await expect(apiFetch("/goal")).rejects.toThrow("Erro 502");
+});

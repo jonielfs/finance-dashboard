@@ -39,3 +39,61 @@ test("last invoice status governs each month; commitments include dates beyond c
     80,
   );
 });
+
+import express from "express";
+import { once } from "node:events";
+import { accessLog, errors, operation } from "../dist/http.js";
+import { Prisma } from "../dist/generated/prisma/client.js";
+
+test("records only a safe failure classification in each access event", async (t) => {
+  const logs: string[] = [];
+  t.mock.method(console, "info", (line: string) => logs.push(line));
+  const secret =
+    "SELECT private FROM ledger postgres://user:password@host token=abc 123.45";
+  const app = express();
+  app.use(accessLog);
+  app.get(
+    "/failure/:id",
+    operation("Erro ao criar cartão", (req) => {
+      if (req.params.id === "1")
+        throw new Prisma.PrismaClientKnownRequestError(secret, {
+          code: "P2003",
+          clientVersion: "test",
+        });
+      throw Object.assign(new Error(secret), { code: secret });
+    }),
+  );
+  app.use(errors);
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => {
+    server.close();
+  });
+  await once(server, "listening");
+  const addr = server.address();
+  assert.ok(addr && typeof addr !== "string");
+  for (const n of [1, 2]) {
+    const res: Response = await fetch(
+      "http://127.0.0.1:" + addr.port + "/failure/" + n + "?token=abc",
+      { headers: { authorization: "Bearer abc" } },
+    );
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { error: "Erro ao criar cartão" });
+  }
+  assert.equal(logs.length, 2);
+  const ids = new Set();
+  for (const [index, line] of logs.entries()) {
+    const event = JSON.parse(line);
+    assert.match(event.id, /^[a-f0-9-]{36}$/);
+    ids.add(event.id);
+    assert.equal(typeof event.durationMs, "number");
+    assert.deepEqual(event, {
+      id: event.id,
+      durationMs: event.durationMs,
+      method: "GET",
+      route: "/failure/:id",
+      status: 500,
+      failure: index === 0 ? "P2003" : "UNKNOWN",
+    });
+  }
+  assert.equal(ids.size, 2);
+});
