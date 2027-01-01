@@ -9,6 +9,7 @@ import {
   fireEvent,
 } from "@testing-library/react";
 import { chartPoints, indicators } from "../src/utils/history";
+import { validateResponse } from "../src/services/responses";
 import { apiFetch } from "../src/services/api";
 import { useRequestLoading } from "../src/useRequestLoading";
 import MetricCard from "../src/components/MetricCard";
@@ -18,8 +19,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
-it("keeps zero gaps and uses most recent positive value even in future", () => {
-  const points = chartPoints({
+it("keeps zero gaps and uses the active month instead of future totals", () => {
+  const history = {
     months: ["2026-12", "2027-01", "2027-02"],
     totals: [100, 0, 300],
     goals: [400, 400, 400],
@@ -27,16 +28,35 @@ it("keeps zero gaps and uses most recent positive value even in future", () => {
     avg: [],
     openCommitments: 0,
     currentMonthKey: "2026-12",
-  });
+    activeMonthKey: "2026-12",
+  };
+  const points = chartPoints(history);
   expect(points[1].totals).toBeNull();
   expect(points[2].avg).toBe(200);
-  expect(indicators(points, new Date(2026, 11, 31))).toEqual({
-    currentMonth: 300,
+  expect(indicators(history, new Date(2026, 11, 31))).toEqual({
+    currentMonth: 100,
     goal: 400,
-    avgDaily: 300 / 31,
-    idealDaily: 100,
+    avgDaily: 100 / 31,
+    idealDaily: 300,
   });
-  expect(indicators([points[1]]).goal).toBe(0);
+  expect(indicators({ ...history, activeMonthKey: "2027-01" }).goal).toBe(0);
+  expect(indicators({ ...history, activeMonthKey: null })).toEqual({
+    currentMonth: 0,
+    goal: 0,
+    avgDaily: 0,
+    idealDaily: 0,
+  });
+  expect(
+    indicators(
+      {
+        ...history,
+        activeMonthKey: "2027-01",
+        totals: [300, 200, 100],
+        goals: [410, 410, 410],
+      },
+      new Date(2026, 11, 10),
+    ),
+  ).toEqual({ currentMonth: 200, goal: 410, avgDaily: 20, idealDaily: 10 });
   expect(formatMonth("2027-01-01T00:00:00Z")).toBe("01/2027");
 });
 it("shows metric explanation on hover", () => {
@@ -146,4 +166,26 @@ it("checks consumed successes without masking HTTP errors", async () => {
   );
   await expect(apiFetch("/goal")).rejects.toThrow("Resposta inválida");
   await expect(apiFetch("/goal")).rejects.toThrow("Erro 502");
+});
+
+it("accepts only an active month in the history window or null", () => {
+  const months = Array.from({ length: 13 }, (_, i) =>
+    new Date(Date.UTC(2026, 5 + i, 1)).toISOString().slice(0, 7),
+  );
+  const zeros = months.map(() => 0);
+  const validate = (activeMonthKey: unknown) =>
+    validateResponse("/dashboard/history", {
+      months,
+      currentMonthKey: months[6],
+      activeMonthKey,
+      totals: zeros,
+      goals: zeros,
+      commitments: zeros,
+      avg: zeros,
+      openCommitments: 0,
+    });
+  expect(() => validate(months[7])).not.toThrow();
+  expect(() => validate(null)).not.toThrow();
+  expect(() => validate("2028-01")).toThrow();
+  expect(() => validate(undefined)).toThrow();
 });

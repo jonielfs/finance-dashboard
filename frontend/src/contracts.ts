@@ -45,6 +45,7 @@ export interface HistoryData {
   openCommitments: number;
   avg: number[];
   currentMonthKey: string;
+  activeMonthKey: string | null;
 }
 export interface ChartPoint {
   month: string;

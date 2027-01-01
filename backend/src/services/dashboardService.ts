@@ -37,9 +37,11 @@ export function historySeries(
       .toISOString()
       .slice(0, 7),
   );
-  // A última fatura lida determina o status do mês inteiro, inclusive fora da janela.
+  // Somente os compromissos usam o último status lido, inclusive fora da janela.
   const invoiceMap: Record<string, number> = {};
   const invoiceStatusMap: Record<string, string> = {};
+  const pendingMonths = new Set<string>();
+  const paidMonths = new Set<string>();
 
   invoices.forEach((inv) => {
     const date = new Date(inv.referenceDate);
@@ -50,7 +52,22 @@ export function historySeries(
     invoiceMap[key] = (invoiceMap[key] || 0) + Number(inv.totalAmount);
 
     invoiceStatusMap[key] = inv.status || "OPEN";
+    if (inv.status === "OPEN" || inv.status === "CLOSED")
+      pendingMonths.add(key);
+    else if (inv.status === "PAID") paidMonths.add(key);
   });
+
+  const activeMonthKey =
+    months.find((key) => key >= currentMonthKey && pendingMonths.has(key)) ??
+    [...months]
+      .reverse()
+      .find(
+        (key) =>
+          key <= currentMonthKey &&
+          paidMonths.has(key) &&
+          !pendingMonths.has(key),
+      ) ??
+    null;
 
   const installmentsByMonth = groupInstallmentsByMonth(installments);
 
@@ -91,5 +108,6 @@ export function historySeries(
     goals: goalLine,
     avg: avgLine,
     currentMonthKey,
+    activeMonthKey,
   };
 }

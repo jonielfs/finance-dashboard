@@ -352,7 +352,7 @@ function App() {
       );
     }
 
-    const { currentMonth, goal, avgDaily, idealDaily } = indicators(data);
+    const { currentMonth, goal, avgDaily, idealDaily } = indicators(rawData);
     const isAboveIdeal = avgDaily > idealDaily;
 
     const avgColor = isAboveIdeal ? "#dc2626" : "#16a34a";
@@ -375,7 +375,7 @@ function App() {
             title="Gasto do mês"
             value={currentMonth}
             color="#2563eb"
-            tooltip="Soma das faturas do mês atual"
+            tooltip="Soma das faturas do mês de referência ativo"
           />
 
           <MetricCard

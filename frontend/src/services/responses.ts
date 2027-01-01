@@ -55,6 +55,7 @@ const checks: Record<keyof Reads | "/auth/login", Check> = {
     v.months.length === 13 &&
     v.months.every(month) &&
     v.currentMonthKey === v.months[6] &&
+    (v.activeMonthKey === null || v.months.includes(v.activeMonthKey)) &&
     numeric(v.openCommitments) &&
     [v.totals, v.commitments, v.goals, v.avg].every(
       (line) =>
