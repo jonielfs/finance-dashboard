@@ -97,3 +97,56 @@ test("records only a safe failure classification in each access event", async (t
   }
   assert.equal(ids.size, 2);
 });
+
+test("active month follows pending invoices across the UTC year boundary", () => {
+  const now = new Date("2026-12-31T23:59:59Z");
+  const dec = { referenceDate: now, totalAmount: 300, status: "PAID" };
+  const jan = {
+    referenceDate: new Date("2027-01-01Z"),
+    totalAmount: 200,
+    status: "CLOSED",
+  };
+  const feb = {
+    referenceDate: new Date("2027-02-01Z"),
+    totalAmount: 100,
+    status: "OPEN",
+  };
+  const paidJan = { ...jan, status: "PAID" };
+  const history = historySeries(now, [dec, feb, jan], [], 410);
+  assert.equal(history.activeMonthKey, "2027-01");
+  assert.deepEqual(history.totals.slice(6, 9), [300, 200, 100]);
+  assert.equal(
+    historySeries(jan.referenceDate, [paidJan, feb], [], 0).activeMonthKey,
+    "2027-02",
+  );
+  assert.equal(
+    historySeries(now, [dec, paidJan], [], 0).activeMonthKey,
+    "2026-12",
+  );
+  assert.equal(
+    historySeries(jan.referenceDate, [dec], [], 0).activeMonthKey,
+    "2026-12",
+  );
+  const outside = { ...feb, referenceDate: new Date("2027-07-01Z") };
+  for (const invoices of [[], [paidJan], [outside]]) {
+    assert.equal(historySeries(now, invoices, [], 0).activeMonthKey, null);
+  }
+});
+
+test("mixed cards count once each regardless of status order", () => {
+  const now = new Date("2027-01-10Z");
+  const cards = ["OPEN", "CLOSED", "PAID"].map((status, index) => ({
+    referenceDate: now,
+    totalAmount: (index + 1) * 100,
+    status,
+  }));
+  for (const invoices of [cards, [...cards].reverse()]) {
+    const history = historySeries(now, invoices, [], 0);
+    assert.equal(history.activeMonthKey, "2027-01");
+    assert.equal(history.totals[6], 600);
+    assert.equal(
+      historySeries(new Date("2027-02-01Z"), invoices, [], 0).activeMonthKey,
+      null,
+    );
+  }
+});

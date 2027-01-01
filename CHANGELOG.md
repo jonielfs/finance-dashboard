@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.1] - 2027-01-01
+
+### Fixed
+- Os indicadores usam o mês ativo das faturas, sem antecipar gastos de meses posteriores já cadastrados no gráfico.
+
+## [2.0.0] - 2026-12-31
+
+### Changed
+- Projeto passa a utilizar typescript com testes uintários de forma a dar mais segurança nas evoluções e manutenções.
+
 ## [1.1.3] - 2026-06-05
 
 ### Changed

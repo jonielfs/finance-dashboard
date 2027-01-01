@@ -249,7 +249,9 @@ escritas recentes sem restaurar por cima da base ativa.
 * Os dados são baseados em **faturas mensais**
 * Parcelas são projetadas para meses futuros
 * A média exibida é uma **média móvel dos últimos meses**
-* O dashboard utiliza o **último mês com dados cadastrados como o mês atual**
+* Nos 13 meses do gráfico, os cards usam o primeiro mês de referência (UTC) a partir do atual com fatura aberta ou fechada. Sem pendências nesse intervalo, usam o último mês inteiramente pago até o atual. Sem referência ou gasto positivo, os indicadores de gasto e meta ficam zerados.
+* Em dezembro já pago, janeiro fechado (R$ 200) prevalece sobre fevereiro aberto (R$ 100). Ao quitar janeiro, fevereiro passa a valer. O gráfico mantém os dois meses.
+* No mês escolhido, somam-se todos os cartões, inclusive os pagos: R$ 100 em aberto, R$ 200 fechados e R$ 300 pagos somam R$ 600. A média divide o gasto pelo dia local de hoje; o ideal divide o saldo não negativo da meta pelos dias restantes do mês local, com divisor mínimo de um.
 
 ---
 
@@ -274,7 +276,7 @@ escritas recentes sem restaurar por cima da base ativa.
 
 ## 📌 Versão
 
-Versão atual: **2.0.0**
+Versão atual: **2.0.1**
 
 ---
 

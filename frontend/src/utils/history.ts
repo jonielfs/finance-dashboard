@@ -34,11 +34,13 @@ export function chartPoints(json: HistoryData): ChartPoint[] {
 
   return formatted;
 }
-export function indicators(data: ChartPoint[], today = new Date()) {
-  const currentMonthData = [...data].reverse().find((d) => d.totals !== null);
-
-  const currentMonth = currentMonthData?.totals || 0;
-  const goal = currentMonthData?.goals || 0;
+export function indicators(data: HistoryData, today = new Date()) {
+  const index =
+    data.activeMonthKey === null
+      ? -1
+      : data.months.indexOf(data.activeMonthKey);
+  const currentMonth = data.totals[index] > 0 ? data.totals[index] : 0;
+  const goal = currentMonth > 0 ? data.goals[index] : 0;
 
   const dayOfMonth = today.getDate();
 
